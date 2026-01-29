@@ -1,0 +1,315 @@
+/**
+ * BarTracker - Custom CSS
+ * Styles personnalisés pour l'application mobile-first
+ */
+
+:root {
+    /* Couleurs primaires (surcharge Bootstrap) */
+    --bs-primary: #f59e0b;
+    --bs-primary-rgb: 245, 158, 11;
+    --bs-secondary: #6b7280;
+    --bs-success: #10b981;
+    --bs-danger: #ef4444;
+    --bs-warning: #f59e0b;
+
+    /* Tailles tactiles */
+    --btn-min-height: 60px;
+    --btn-primary-height: 120px;
+}
+
+/* =====================================================================
+   GÉNÉRAL
+   ===================================================================== */
+
+body {
+    background-color: #f8f9fa;
+    min-height: 100vh;
+    padding-bottom: 80px; /* Espace pour les toasts */
+}
+
+.container {
+    max-width: 600px;
+    padding-bottom: 20px;
+}
+
+/* Navigation tabs sticky */
+.nav-tabs {
+    border-bottom: 2px solid #dee2e6;
+    padding: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+}
+
+.nav-tabs .nav-link {
+    font-weight: 600;
+    color: #6b7280;
+    border: none;
+    padding: 0.75rem 1rem;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--bs-primary);
+    background-color: transparent;
+    border-bottom: 3px solid var(--bs-primary);
+}
+
+.nav-tabs .nav-link:hover {
+    color: var(--bs-primary);
+}
+
+/* =====================================================================
+   BOUTONS
+   ===================================================================== */
+
+/* Boutons principaux (DRINK/SHOTS) */
+.btn-primary-large {
+    min-height: var(--btn-primary-height);
+    font-size: 1.5rem;
+    font-weight: bold;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+}
+
+.btn-primary-large:active {
+    transform: scale(0.98);
+}
+
+.btn-primary-large:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Boutons de grille (personnes/boissons) */
+.btn-grid {
+    min-height: var(--btn-min-height);
+    font-size: 1rem;
+    font-weight: 500;
+    border-radius: 12px;
+    padding: 0.5rem;
+    word-wrap: break-word;
+    white-space: normal;
+}
+
+.btn-grid:active {
+    transform: scale(0.95);
+}
+
+/* =====================================================================
+   BADGES
+   ===================================================================== */
+
+/* Badges de présents */
+.badge-present {
+    font-size: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: 500;
+}
+
+/* =====================================================================
+   CARTES
+   ===================================================================== */
+
+/* Cartes de commande */
+.card-commande {
+    transition: box-shadow 0.2s ease, transform 0.1s ease;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+}
+
+.card-commande:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+}
+
+/* Bordure gauche pour les mètres */
+.card-commande.metre {
+    border-left: 4px solid var(--bs-warning);
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0%, transparent 100%);
+}
+
+/* =====================================================================
+   MODALS
+   ===================================================================== */
+
+/* Modals en plein écran sur mobile */
+@media (max-width: 576px) {
+    .modal-dialog {
+        margin: 0;
+        max-width: 100%;
+        min-height: 100vh;
+    }
+
+    .modal-content {
+        min-height: 100vh;
+        border-radius: 0;
+        border: none;
+    }
+}
+
+/* Header modal */
+.modal-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+/* Footer modal */
+.modal-footer {
+    background-color: #f8f9fa;
+    border-top: 1px solid #e5e7eb;
+}
+
+/* =====================================================================
+   FORMULAIRES
+   ===================================================================== */
+
+/* Checkboxes et radios plus grands pour tactile */
+.form-check-lg .form-check-input {
+    width: 1.5em;
+    height: 1.5em;
+    margin-top: 0.15em;
+}
+
+.form-check-lg .form-check-label {
+    font-size: 1.1rem;
+    padding-left: 0.5rem;
+    cursor: pointer;
+}
+
+.form-check.form-check-lg {
+    padding: 0.75rem;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+}
+
+.form-check.form-check-lg:hover {
+    background-color: #f3f4f6;
+}
+
+/* Inputs plus grands */
+.form-control-lg {
+    font-size: 1.25rem;
+    padding: 1rem;
+    border-radius: 12px;
+}
+
+.form-select {
+    font-size: 1rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+}
+
+/* =====================================================================
+   TOASTS
+   ===================================================================== */
+
+.toast {
+    min-width: 280px;
+    border-radius: 12px;
+}
+
+.toast-body {
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+/* =====================================================================
+   ALERTES
+   ===================================================================== */
+
+.alert {
+    border-radius: 12px;
+    border: none;
+}
+
+/* =====================================================================
+   ANIMATIONS
+   ===================================================================== */
+
+/* Fade pour les modals */
+.modal.fade .modal-dialog {
+    transform: translateY(20px);
+    opacity: 0;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.modal.fade.show .modal-dialog {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+
+@media (max-width: 576px) {
+    .btn-primary-large {
+        min-height: 100px;
+        font-size: 1.25rem;
+    }
+
+    .btn-grid {
+        min-height: 55px;
+        font-size: 0.9rem;
+    }
+
+    .badge-present {
+        font-size: 0.9rem;
+        padding: 0.4rem 0.8rem;
+    }
+
+    h1 {
+        font-size: 1.75rem;
+    }
+}
+
+/* Tablettes et desktop */
+@media (min-width: 768px) {
+    .btn-primary-large {
+        min-height: 140px;
+    }
+
+    .btn-grid {
+        min-height: 70px;
+    }
+}
+
+/* =====================================================================
+   UTILITAIRES
+   ===================================================================== */
+
+/* Scrollbar personnalisée */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c4c4c4;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* Empêcher le zoom sur double-tap (iOS) */
+* {
+    touch-action: manipulation;
+}
+
+/* Focus visible pour accessibilité */
+.btn:focus-visible,
+.form-check-input:focus-visible,
+.form-select:focus-visible,
+.form-control:focus-visible {
+    outline: 3px solid rgba(245, 158, 11, 0.5);
+    outline-offset: 2px;
+}

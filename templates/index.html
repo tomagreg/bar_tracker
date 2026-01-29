@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BarTracker</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet">
+</head>
+<body>
+    {% raw %}
+    <div id="app">
+        <!-- Navigation -->
+        <ul class="nav nav-tabs mb-4 sticky-top bg-white">
+            <li class="nav-item flex-fill">
+                <a class="nav-link text-center" :class="{active: currentView === 'accueil'}"
+                   href="#" @click.prevent="currentView = 'accueil'">
+                    <i class="bi bi-house-fill"></i> Accueil
+                </a>
+            </li>
+            <li class="nav-item flex-fill">
+                <a class="nav-link text-center" :class="{active: currentView === 'logs'}"
+                   href="#" @click.prevent="changeView('logs')">
+                    <i class="bi bi-list-ul"></i> Logs
+                </a>
+            </li>
+        </ul>
+
+        <!-- Vue Accueil -->
+        <div v-show="currentView === 'accueil'" class="container">
+            <h1 class="text-center mb-4">
+                <i class="bi bi-cup-straw"></i> BarTracker
+            </h1>
+
+            <!-- Section présents -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-people-fill"></i>
+                        Présents ce soir ({{ presents.length }})
+                    </h5>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span v-for="p in presents" :key="p.id"
+                              class="badge bg-primary badge-present">
+                            {{ p.prenom }}
+                        </span>
+                        <span v-if="presents.length === 0" class="text-muted">
+                            Personne pour le moment...
+                        </span>
+                    </div>
+                    <button class="btn btn-outline-primary w-100"
+                            @click="showModalAjouter = true">
+                        <i class="bi bi-plus-circle"></i> Ajouter quelqu'un
+                    </button>
+                </div>
+            </div>
+
+            <!-- Boutons actions -->
+            <div class="row g-3">
+                <div class="col-12">
+                    <button class="btn btn-primary w-100 btn-primary-large"
+                            @click="openDrinkFlow"
+                            :disabled="presents.length === 0">
+                        <i class="bi bi-cup-straw" style="font-size: 2rem;"></i>
+                        <div>DRINK</div>
+                    </button>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-warning w-100 btn-primary-large"
+                            @click="openShotsFlow"
+                            :disabled="presents.length === 0">
+                        <i class="bi bi-lightning-fill" style="font-size: 2rem;"></i>
+                        <div>SHOTS</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vue Logs -->
+        <div v-show="currentView === 'logs'" class="container">
+            <h1 class="text-center mb-4">
+                <i class="bi bi-clock-history"></i> Historique
+            </h1>
+
+            <!-- Liste des commandes -->
+            <div v-if="consommations.length === 0" class="alert alert-info">
+                <i class="bi bi-info-circle"></i> Aucune commande pour le moment
+            </div>
+
+            <div v-for="cmd in consommations" :key="cmd.commande_id"
+                 class="card mb-3 card-commande"
+                 :class="{metre: cmd.est_metre}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <small class="text-muted">
+                            <i class="bi bi-clock"></i> {{ formatTime(cmd.timestamp) }}
+                        </small>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                @click="openEditModal(cmd)">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                    </div>
+
+                    <div v-for="ligne in cmd.lignes" :key="ligne.id" class="mb-1">
+                        <span v-if="cmd.est_metre" class="fw-bold">
+                            <i class="bi bi-lightning-fill text-warning"></i>
+                            {{ ligne.boisson }}
+                            <span class="text-muted">({{ ligne.payeur }} paie)</span>
+                        </span>
+                        <span v-else>
+                            <strong>{{ ligne.buveur }}</strong>
+                            <i class="bi bi-arrow-right"></i>
+                            {{ ligne.boisson }}
+                            <span class="text-muted">({{ ligne.payeur }} paie)</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton annulation -->
+            <button v-if="consommations.length > 0"
+                    class="btn btn-danger w-100 mt-4"
+                    @click="showModalConfirmDelete = true">
+                <i class="bi bi-trash"></i> Annuler dernière commande
+            </button>
+        </div>
+
+        <!-- ===== MODALS ===== -->
+
+        <!-- Modal Ajouter quelqu'un -->
+        <div class="modal fade" :class="{show: showModalAjouter, 'd-block': showModalAjouter}"
+             tabindex="-1" style="background: rgba(0,0,0,0.5);"
+             @click.self="showModalAjouter = false">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="bi bi-person-plus"></i> Qui arrive ?
+                        </h5>
+                        <button type="button" class="btn-close"
+                                @click="showModalAjouter = false"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-2">
+                            <div v-for="p in personnesNonPresentes" :key="p.id"
+                                 class="col-4">
+                                <button class="btn btn-outline-primary w-100 btn-grid"
+                                        @click="marquerPresent(p.id)">
+                                    {{ p.prenom }}
+                                </button>
+                            </div>
+                        </div>
+                        <div v-if="personnesNonPresentes.length === 0" class="text-muted text-center py-3">
+                            Tout le monde est déjà présent !
+                        </div>
+                        <hr>
+                        <button class="btn btn-success w-100"
+                                @click="showModalNouvellePersonne = true; showModalAjouter = false">
+                            <i class="bi bi-plus-circle"></i> Nouvelle personne
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Nouvelle personne -->
+        <div class="modal fade" :class="{show: showModalNouvellePersonne, 'd-block': showModalNouvellePersonne}"
+             tabindex="-1" style="background: rgba(0,0,0,0.5);"
+             @click.self="showModalNouvellePersonne = false">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="bi bi-person-plus-fill"></i> Nouvelle personne
+                        </h5>
+                        <button type="button" class="btn-close"
+                                @click="showModalNouvellePersonne = false"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="text" class="form-control form-control-lg"
+                               v-model="nouveauPrenom"
+                               placeholder="Prénom"
+                               @keyup.enter="creerNouvellePersonne"
+                               ref="inputNouveauPrenom">
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary"
+                                @click="showModalNouvellePersonne = false; showModalAjouter = true">
+                            <i class="bi bi-arrow-left"></i> Retour
+                        </button>
+                        <button class="btn btn-primary"
+                                @click="creerNouvellePersonne"
+                                :disabled="!nouveauPrenom.trim()">
+                            <i class="bi bi-check-lg"></i> Valider
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal DRINK -->
+        <div class="modal fade" :class="{show: showModalDrink, 'd-block': showModalDrink}"
+             tabindex="-1" style="background: rgba(0,0,0,0.5);">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content">
+                    <!-- Étape 1 : Sélection buveurs -->
+                    <div v-if="drinkStep === 1">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-cup-straw"></i> Qui boit ?
+                            </h5>
+                            <button type="button" class="btn-close"
+                                    @click="closeDrinkFlow"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div v-for="p in presents" :key="p.id" class="form-check form-check-lg mb-3">
+                                <input class="form-check-input" type="checkbox"
+                                       :value="p.id" :id="'buveur-' + p.id"
+                                       v-model="drinkBuveurs">
+                                <label class="form-check-label" :for="'buveur-' + p.id">
+                                    {{ p.prenom }}
+                                </label>
+                            </div>
+                            <p class="text-muted mt-3">
+                                <i class="bi bi-people"></i>
+                                {{ drinkBuveurs.length }} personne(s) sélectionnée(s)
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" @click="closeDrinkFlow">
+                                <i class="bi bi-x-lg"></i> Annuler
+                            </button>
+                            <button class="btn btn-primary"
+                                    @click="drinkStep = 2; drinkCurrentIndex = 0"
+                                    :disabled="drinkBuveurs.length === 0">
+                                Suivant <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Étape 2 : Sélection catégorie -->
+                    <div v-else-if="drinkStep === 2">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-grid"></i>
+                                Catégorie pour {{ getCurrentBuveurName() }} ?
+                            </h5>
+                            <button type="button" class="btn-close"
+                                    @click="closeDrinkFlow"></button>
+                        </div>
+                        <div class="modal-body">
+                            <!-- Récap sélections précédentes -->
+                            <div v-if="Object.keys(drinkSelections).length > 0" class="mb-3 p-2 bg-light rounded">
+                                <small class="text-muted d-block mb-2">Déjà sélectionné :</small>
+                                <div v-for="(idBoisson, idBuveur) in drinkSelections" :key="idBuveur" class="mb-1">
+                                    <i class="bi bi-check-circle text-success"></i>
+                                    {{ getPersonneById(parseInt(idBuveur)).prenom }}
+                                    <i class="bi bi-arrow-right"></i>
+                                    {{ getBoissonById(idBoisson).nom }}
+                                </div>
+                            </div>
+
+                            <!-- Bouton "Pareil pour tous" (si pas le premier) -->
+                            <button v-if="drinkCurrentIndex > 0"
+                                    class="btn btn-info w-100 mb-3"
+                                    @click="drinkPareilPourTous">
+                                <i class="bi bi-clipboard-check"></i> Pareil pour tous
+                            </button>
+
+                            <!-- Grille de catégories -->
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-outline-warning btn-lg py-3"
+                                        @click="selectCategorie('biere_demi')">
+                                    <i class="bi bi-cup-fill"></i> Bière Demi
+                                </button>
+                                <button class="btn btn-outline-warning btn-lg py-3"
+                                        @click="selectCategorie('biere_pinte')">
+                                    <i class="bi bi-cup-fill"></i> Bière Pinte
+                                </button>
+                                <button class="btn btn-outline-success btn-lg py-3"
+                                        @click="selectCategorie('cocktail')">
+                                    <i class="bi bi-tropical-drink"></i> Cocktails (5€)
+                                </button>
+                                <button class="btn btn-outline-danger btn-lg py-3"
+                                        @click="selectCategorie('cocktail_signature')">
+                                    <i class="bi bi-star-fill"></i> Signatures (8€)
+                                </button>
+                                <button class="btn btn-outline-info btn-lg py-3"
+                                        @click="selectCategorie('shot')">
+                                    <i class="bi bi-lightning"></i> Shots
+                                </button>
+                                <button class="btn btn-outline-secondary btn-lg py-3"
+                                        @click="selectCategorie('special')">
+                                    <i class="bi bi-magic"></i> Spécial
+                                </button>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" @click="drinkRetourBuveur">
+                                <i class="bi bi-arrow-left"></i> Retour
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Étape 2b : Sélection boisson dans la catégorie -->
+                    <div v-else-if="drinkStep === 2.5">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-cup"></i>
+                                {{ getCategorieLabel(drinkCategorie) }} pour {{ getCurrentBuveurName() }} ?
+                            </h5>
+                            <button type="button" class="btn-close"
+                                    @click="closeDrinkFlow"></button>
+                        </div>
+                        <div class="modal-body">
+                            <!-- Grille de boissons de la catégorie -->
+                            <div class="row g-2">
+                                <div v-for="b in getBoissonsByCategorie(drinkCategorie)"
+                                     :key="b.id" class="col-6">
+                                    <button class="btn btn-outline-primary w-100 btn-grid"
+                                            @click="selectBoisson(b.id)">
+                                        {{ b.nom }}
+                                        <small class="d-block text-muted">{{ b.prix }}€</small>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" @click="drinkStep = 2">
+                                <i class="bi bi-arrow-left"></i> Retour
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Étape 3 : Payeur -->
+                    <div v-else-if="drinkStep === 3">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-wallet2"></i> Qui paie ?
+                            </h5>
+                            <button type="button" class="btn-close"
+                                    @click="closeDrinkFlow"></button>
+                        </div>
+                        <div class="modal-body">
+                            <!-- Récap complet -->
+                            <div class="card mb-3">
+                                <div class="card-header">
+                                    <i class="bi bi-receipt"></i> Récapitulatif
+                                </div>
+                                <div class="card-body">
+                                    <div v-for="(idBoisson, idBuveur) in drinkSelections" :key="idBuveur" class="mb-1">
+                                        <strong>{{ getPersonneById(parseInt(idBuveur)).prenom }}</strong>
+                                        <i class="bi bi-arrow-right"></i>
+                                        {{ getBoissonById(idBoisson).nom }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sélection payeur -->
+                            <div v-for="p in presents" :key="p.id" class="form-check form-check-lg mb-3">
+                                <input class="form-check-input" type="radio"
+                                       :value="p.id" :id="'payeur-' + p.id"
+                                       v-model="drinkPayeur">
+                                <label class="form-check-label" :for="'payeur-' + p.id">
+                                    {{ p.prenom }}
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" @click="drinkRetourPayeur">
+                                <i class="bi bi-arrow-left"></i> Retour
+                            </button>
+                            <button class="btn btn-success"
+                                    @click="validerDrink"
+                                    :disabled="!drinkPayeur">
+                                <i class="bi bi-check-lg"></i> Valider
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal SHOTS -->
+        <div class="modal fade" :class="{show: showModalShots, 'd-block': showModalShots}"
+             tabindex="-1" style="background: rgba(0,0,0,0.5);">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <!-- Étape 1 : Type de mètre -->
+                    <div v-if="shotsStep === 1">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-lightning-fill text-warning"></i>
+                                Quel type de mètre ?
+                            </h5>
+                            <button type="button" class="btn-close"
+                                    @click="closeShotsFlow"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="d-grid gap-3">
+                                <button v-for="m in metreBoissons" :key="m.id"
+                                        class="btn btn-outline-warning btn-lg py-4"
+                                        @click="selectMetreType(m.id)">
+                                    <i class="bi bi-lightning"></i> {{ m.nom }}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" @click="closeShotsFlow">
+                                <i class="bi bi-x-lg"></i> Annuler
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Étape 2 : Payeur -->
+                    <div v-else-if="shotsStep === 2">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-wallet2"></i> Qui paie ?
+                            </h5>
+                            <button type="button" class="btn-close"
+                                    @click="closeShotsFlow"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="alert alert-warning mb-3">
+                                <i class="bi bi-lightning-fill"></i>
+                                <span v-text="getSelectedMetreName()"></span>
+                            </div>
+
+                            <div v-for="p in presents" :key="p.id" class="form-check form-check-lg mb-3">
+                                <input class="form-check-input" type="radio"
+                                       :value="p.id" :id="'payeur-shots-' + p.id"
+                                       v-model="shotsPayeur">
+                                <label class="form-check-label" :for="'payeur-shots-' + p.id">
+                                    {{ p.prenom }}
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" @click="shotsStep = 1">
+                                <i class="bi bi-arrow-left"></i> Retour
+                            </button>
+                            <button class="btn btn-success"
+                                    @click="validerShots"
+                                    :disabled="!shotsPayeur">
+                                <i class="bi bi-check-lg"></i> Valider
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Édition -->
+        <div class="modal fade" :class="{show: showModalEdit, 'd-block': showModalEdit}"
+             tabindex="-1" style="background: rgba(0,0,0,0.5);"
+             @click.self="showModalEdit = false">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content" v-if="editingCommande">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="bi bi-pencil"></i>
+                            <span v-text="editingCommande.est_metre ? 'Modifier le mètre' : 'Modifier la commande'"></span>
+                        </h5>
+                        <button type="button" class="btn-close"
+                                @click="showModalEdit = false"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Édition normale -->
+                        <div v-if="!editingCommande.est_metre">
+                            <div v-for="(ligne, index) in editingCommande.lignes"
+                                 :key="ligne.id" class="mb-4 p-3 bg-light rounded">
+                                <label class="form-label fw-bold">Ligne {{ index + 1 }}</label>
+
+                                <div class="mb-2">
+                                    <label class="form-label small">Buveur</label>
+                                    <select class="form-select"
+                                            v-model="ligne.id_buveur_edit">
+                                        <option v-for="p in presents" :key="p.id" :value="p.id">
+                                            {{ p.prenom }}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="form-label small">Boisson</label>
+                                    <select class="form-select"
+                                            v-model="ligne.id_boisson_edit">
+                                        <option v-for="b in drinkBoissons"
+                                                :key="b.id" :value="b.id">
+                                            {{ b.nom }}
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Édition mètre -->
+                        <div v-else class="mb-4">
+                            <label class="form-label fw-bold">Type de mètre</label>
+                            <select class="form-select"
+                                    v-model="editingCommande.lignes[0].id_boisson_edit">
+                                <option v-for="m in metreBoissons" :key="m.id" :value="m.id">
+                                    {{ m.nom }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Payeur (commun) -->
+                        <div class="p-3 border rounded">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-wallet2"></i> Payeur
+                            </label>
+                            <select class="form-select" v-model="editingCommande.id_payeur_edit">
+                                <option v-for="p in presents" :key="p.id" :value="p.id">
+                                    {{ p.prenom }}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="showModalEdit = false">
+                            <i class="bi bi-x-lg"></i> Annuler
+                        </button>
+                        <button class="btn btn-primary" @click="sauvegarderEdition">
+                            <i class="bi bi-check-lg"></i> Sauvegarder
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Confirmation suppression -->
+        <div class="modal fade" :class="{show: showModalConfirmDelete, 'd-block': showModalConfirmDelete}"
+             tabindex="-1" style="background: rgba(0,0,0,0.5);"
+             @click.self="showModalConfirmDelete = false">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-exclamation-triangle"></i> Confirmer la suppression
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white"
+                                @click="showModalConfirmDelete = false"></button>
+                    </div>
+                    <div class="modal-body" v-if="consommations.length > 0">
+                        <p>Annuler la commande de <strong>{{ formatTime(consommations[0].timestamp) }}</strong> ?</p>
+
+                        <div class="card">
+                            <div class="card-body">
+                                <div v-for="ligne in consommations[0].lignes" :key="ligne.id">
+                                    <span v-if="consommations[0].est_metre">
+                                        <i class="bi bi-lightning-fill text-warning"></i>
+                                        {{ ligne.boisson }} ({{ ligne.payeur }} paie)
+                                    </span>
+                                    <span v-else>
+                                        {{ ligne.buveur }}
+                                        <i class="bi bi-arrow-right"></i>
+                                        {{ ligne.boisson }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary"
+                                @click="showModalConfirmDelete = false">
+                            <i class="bi bi-x-lg"></i> Annuler
+                        </button>
+                        <button class="btn btn-danger" @click="confirmerSuppression">
+                            <i class="bi bi-trash"></i> Confirmer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Container pour les toasts Bootstrap -->
+        <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+            <!-- Toasts générés dynamiquement -->
+        </div>
+    </div>
+    {% endraw %}
+
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- App Vue -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
