@@ -9,7 +9,7 @@ createApp({
     data() {
         return {
             // Navigation
-            currentView: 'accueil', // 'accueil' | 'logs'
+            currentView: 'accueil', // 'accueil' | 'logs' | 'stats'
 
             // Données
             presents: [],
@@ -33,6 +33,13 @@ createApp({
             // Édition
             editingCommande: null,
 
+            // Stats
+            stats: [],
+            statsLoading: false,
+
+            // Retrait présent
+            personneARetirer: null,
+
             // UI
             showModalAjouter: false,
             showModalNouvellePersonne: false,
@@ -40,6 +47,7 @@ createApp({
             showModalShots: false,
             showModalEdit: false,
             showModalConfirmDelete: false,
+            showModalRetirerPresent: false,
             nouveauPrenom: ''
         };
     },
@@ -137,6 +145,8 @@ createApp({
             this.currentView = view;
             if (view === 'logs') {
                 this.loadConsommations();
+            } else if (view === 'stats') {
+                this.loadStats();
             }
         },
 
@@ -209,6 +219,44 @@ createApp({
             }
         },
 
+        /**
+         * Ouvre le modal de confirmation pour retirer un présent
+         */
+        confirmerRetirerPresent(personne) {
+            this.personneARetirer = personne;
+            this.showModalRetirerPresent = true;
+        },
+
+        /**
+         * Retire une personne des présents (supprime sa session)
+         */
+        async retirerPresent() {
+            if (!this.personneARetirer) return;
+
+            try {
+                const response = await fetch(`/api/presence/${this.personneARetirer.id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    let msg = data.message;
+                    if (data.nb_consos_supprimees > 0) {
+                        msg += ` (${data.nb_consos_supprimees} conso(s) supprimée(s))`;
+                    }
+                    this.showToast(msg, 'success');
+                    this.showModalRetirerPresent = false;
+                    this.personneARetirer = null;
+                    await this.loadPresents();
+                } else {
+                    this.showToast(data.error, 'danger');
+                }
+            } catch (error) {
+                console.error('Erreur retrait présent:', error);
+                this.showToast('Erreur réseau', 'danger');
+            }
+        },
+
         // =====================================================================
         // FLOW DRINK
         // =====================================================================
@@ -266,9 +314,15 @@ createApp({
         },
 
         /**
-         * Retourne les boissons d'une catégorie
+         * Retourne les boissons d'une catégorie (gère biere_demi/biere_pinte)
          */
         getBoissonsByCategorie(categorie) {
+            if (categorie === 'biere_demi') {
+                return this.boissons.filter(b => b.categorie === 'biere' && b.nom.includes('(demi)'));
+            }
+            if (categorie === 'biere_pinte') {
+                return this.boissons.filter(b => b.categorie === 'biere' && b.nom.includes('(pinte)'));
+            }
             return this.boissons.filter(b => b.categorie === categorie && b.type === 'drink');
         },
 
@@ -277,14 +331,21 @@ createApp({
          */
         getCategorieLabel(categorie) {
             const labels = {
-                'biere_demi': 'Bière Demi',
-                'biere_pinte': 'Bière Pinte',
+                'biere': 'Bières',
+                'biere_demi': 'Bières Demi',
+                'biere_pinte': 'Bières Pinte',
                 'cocktail': 'Cocktails',
                 'cocktail_signature': 'Signatures',
-                'shot': 'Shots',
-                'special': 'Spécial'
+                'shot': 'Shots'
             };
             return labels[categorie] || categorie;
+        },
+
+        /**
+         * Retourne les bières filtrées par format (demi/pinte)
+         */
+        getBieresByFormat(format) {
+            return this.boissons.filter(b => b.categorie === 'biere' && b.nom.includes(format));
         },
 
         /**
@@ -535,6 +596,39 @@ createApp({
                 console.error('Erreur suppression:', error);
                 this.showToast('Erreur de suppression', 'danger');
             }
+        },
+
+        // =====================================================================
+        // STATISTIQUES
+        // =====================================================================
+
+        /**
+         * Charge les statistiques de toutes les personnes
+         */
+        async loadStats() {
+            this.statsLoading = true;
+            try {
+                const response = await fetch('/api/stats/all');
+                this.stats = await response.json();
+            } catch (error) {
+                console.error('Erreur chargement stats:', error);
+                this.showToast('Erreur de chargement des statistiques', 'danger');
+            } finally {
+                this.statsLoading = false;
+            }
+        },
+
+        /**
+         * Formate une date ISO en format lisible (JJ/MM/AAAA)
+         */
+        formatDate(isoString) {
+            if (!isoString) return 'Jamais';
+            const date = new Date(isoString);
+            return date.toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
         },
 
         // =====================================================================

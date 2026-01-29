@@ -47,20 +47,20 @@ def init_database():
         # Insérer les boissons
         # Format: (nom, type, categorie, prix)
         boissons = [
-            # === BIERES ===
+            # === BIERES (catégorie unique, demi/pinte dans le nom) ===
             # Demi
-            ('Classique (demi)', 'drink', 'biere_demi', 3.00),
-            ('Monaco (demi)', 'drink', 'biere_demi', 4.00),
-            ('IPA (demi)', 'drink', 'biere_demi', 4.50),
-            ('Chouffe (demi)', 'drink', 'biere_demi', 4.50),
+            ('Classique (demi)', 'drink', 'biere', 3.00),
+            ('Monaco (demi)', 'drink', 'biere', 4.00),
+            ('IPA (demi)', 'drink', 'biere', 4.50),
+            ('Chouffe (demi)', 'drink', 'biere', 4.50),
             # Pinte
-            ('Classique (pinte)', 'drink', 'biere_pinte', 3.50),
-            ('Monaco (pinte)', 'drink', 'biere_pinte', 4.50),
-            ('IPA (pinte)', 'drink', 'biere_pinte', 6.50),
-            ('Chouffe (pinte)', 'drink', 'biere_pinte', 7.00),
-            ('Guinness (pinte)', 'drink', 'biere_pinte', 7.00),
+            ('Classique (pinte)', 'drink', 'biere', 3.50),
+            ('Monaco (pinte)', 'drink', 'biere', 4.50),
+            ('IPA (pinte)', 'drink', 'biere', 6.50),
+            ('Chouffe (pinte)', 'drink', 'biere', 7.00),
+            ('Guinness (pinte)', 'drink', 'biere', 7.00),
 
-            # === COCKTAILS CLASSIQUES (5€) ===
+            # === COCKTAILS (5€) ===
             ('Mojito', 'drink', 'cocktail', 5.00),
             ('Mojito Framboise', 'drink', 'cocktail', 5.00),
             ('Caipirinha', 'drink', 'cocktail', 5.00),
@@ -73,9 +73,8 @@ def init_database():
             ('London Mule', 'drink', 'cocktail', 5.00),
             ('Gin Tonic', 'drink', 'cocktail', 5.00),
             ('Vodka Redbull', 'drink', 'cocktail', 5.00),
-
-            # === JAEGER BOMB (6€) ===
-            ('Jaeger Bomb', 'drink', 'special', 6.00),
+            ('Jaeger Bomb', 'drink', 'cocktail', 6.00),
+            ('Cocktail du Chef', 'drink', 'cocktail', 5.00),
 
             # === COCKTAILS SIGNATURES (8€) ===
             ('Medusa', 'drink', 'cocktail_signature', 8.00),
